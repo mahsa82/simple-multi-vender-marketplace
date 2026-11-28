@@ -66,3 +66,5 @@ class RefreshTokenModel(Base):
     )
 
     user: Mapped["UserModel"] = relationship(back_populates="refresh_tokens")
+
+

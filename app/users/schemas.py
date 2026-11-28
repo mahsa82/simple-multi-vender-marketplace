@@ -19,6 +19,7 @@ class UserRegisterSchema(BaseModel):
             raise ValueError("password doesnt match.")
         return password_confirm
 
+
 class UserResponseSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -27,3 +28,13 @@ class UserResponseSchema(BaseModel):
     is_active: bool
     role: RoleType
     created_at: datetime
+
+
+class TokenResponseSchema(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+
+class AccessTokenResponseSchema(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
