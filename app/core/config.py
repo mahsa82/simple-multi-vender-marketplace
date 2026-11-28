@@ -13,4 +13,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 15
+    COOKIE_SECURE: bool = False
+
 settings = Settings()

@@ -1,16 +1,18 @@
+import secrets
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from datetime import datetime, timedelta, timezone
 from app.auth.security import (
     create_access_token,
     create_refresh_token,
     hash_password,
     verify_password,
 )
-from app.users.models import RefreshTokenModel, RoleType, UserModel
-from app.users.schemas import UserLoginSchema, UserRegisterSchema
-
+from app.users.models import RefreshTokenModel, RoleType, UserModel, PasswordResetTokenModel, RefreshTokenModel
+from app.users.schemas import UserLoginSchema, UserRegisterSchema, ForgotPasswordSchema, ResetPasswordSchema
+from app.core.config import settings
+from app.auth.security import hash_refresh_token
 
 def register_user(payload: UserRegisterSchema, db: Session) -> UserModel:
     normalized_email = payload.email.strip().lower()
@@ -72,3 +74,64 @@ def login_user(payload: UserLoginSchema, db: Session) -> dict:
         "token_type": "bearer",
     }
 
+def request_password_reset(payload: ForgotPasswordSchema, db: Session) -> None:
+    email = payload.email.strip().lower()
+    user = db.scalar(select(UserModel).where(UserModel.email == email))
+
+    if user is None or not user.is_active:
+        return
+
+    db.query(PasswordResetTokenModel).filter(
+        PasswordResetTokenModel.user_id == user.id,
+        PasswordResetTokenModel.used.is_(False),
+    ).update({"used": True})
+
+    raw_token = secrets.token_urlsafe(32)
+    db.add(
+        PasswordResetTokenModel(
+            user_id=user.id,
+            token_hash=hash_refresh_token(raw_token),
+            expires_at=datetime.now(timezone.utc)
+            + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES),
+        )
+    )
+    db.commit()
+
+    # TODO: ارسال ایمیل واقعی. فعلاً برای توسعه:
+    print(f"[DEV] password reset link: http://localhost:3000/reset-password?token={raw_token}")
+
+
+def reset_password(payload: ResetPasswordSchema, db: Session) -> None:
+    token_hash = hash_refresh_token(payload.token)
+    record = db.scalar(
+        select(PasswordResetTokenModel).where(
+            PasswordResetTokenModel.token_hash == token_hash
+        )
+    )
+
+    if (
+        record is None
+        or record.used
+        or record.expires_at < datetime.now(timezone.utc)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token.",
+        )
+
+    user = db.get(UserModel, record.user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token.",
+        )
+
+    user.hashed_password = hash_password(payload.new_password)
+    record.used = True
+
+    db.query(RefreshTokenModel).filter(
+        RefreshTokenModel.user_id == user.id,
+        RefreshTokenModel.revoked.is_(False),
+    ).update({"revoked": True})
+
+    db.commit()

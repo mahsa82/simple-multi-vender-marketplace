@@ -38,3 +38,23 @@ class TokenResponseSchema(BaseModel):
 class AccessTokenResponseSchema(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class ForgotPasswordSchema(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordSchema(BaseModel):
+    token: str
+    new_password: str = Field(min_length=8, max_length=128)
+    new_password_confirm: str = Field(min_length=8, max_length=128)
+
+    @field_validator("new_password_confirm")
+    def check_password_match(cls, value, validation):
+        if value != validation.data.get("new_password"):
+            raise ValueError("password doesnt match.")
+        return value
+
+
+class MessageResponseSchema(BaseModel):
+    message: str
