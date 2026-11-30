@@ -16,4 +16,13 @@ class Settings(BaseSettings):
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 15
     COOKIE_SECURE: bool = False
 
+    # تنظیمات ایمیل (SMTP)
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_USE_TLS: bool = True
+    BACKEND_BASE_URL: str = "http://localhost:8000"
+
 settings = Settings()

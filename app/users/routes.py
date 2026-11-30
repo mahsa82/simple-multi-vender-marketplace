@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+from fastapi import APIRouter, Depends, HTTPException, status, Response, BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.auth.service import login_user, register_user, request_password_reset, reset_password
@@ -66,3 +66,12 @@ def forgot_password(payload: ForgotPasswordSchema, db: Session = Depends(get_db)
 def reset_password_endpoint(payload: ResetPasswordSchema, db: Session = Depends(get_db)):
     reset_password(payload=payload, db=db)
     return {"message": "Password has been reset successfully."}
+
+@router.post("/forgot-password", response_model=MessageResponseSchema)
+def forgot_password(
+    payload: ForgotPasswordSchema,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
+    request_password_reset(payload=payload, db=db, background_tasks=background_tasks)
+    return {"message": "If this email is registered, a reset link has been sent."}
