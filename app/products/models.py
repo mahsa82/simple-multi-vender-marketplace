@@ -5,7 +5,10 @@ from decimal import Decimal
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 from app.categories.models import CategoryModel
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from app.shops.models import ShopModel
 
 class ProductModel(Base):
     __tablename__ = "products"
@@ -38,4 +41,5 @@ class ProductModel(Base):
         nullable=False,
     )
     category: Mapped[CategoryModel | None] = relationship(back_populates="products")
+    shop: Mapped["ShopModel"] = relationship(back_populates="products")
     
