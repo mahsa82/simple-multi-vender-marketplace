@@ -1,5 +1,6 @@
 from datetime import datetime
-from sqlalchemy import Boolean, String, DateTime, Text, Numeric, Integer, ForeignKey, func
+from sqlalchemy import (Boolean, String, DateTime, Text, Numeric, Integer,
+                        ForeignKey, CheckConstraint, Index, func)
 from decimal import Decimal
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
@@ -8,6 +9,11 @@ from app.categories.models import CategoryModel
 
 class ProductModel(Base):
     __tablename__ = "products"
+    __table_args__ = (
+        CheckConstraint("price >= 0", name="ck_products_price_non_negative"),
+        CheckConstraint("stock >= 0", name="ck_products_stock_non_negative"),
+        Index("ix_products_category_id", "category_id"),
+    )
     
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     category_id: Mapped[int | None] = mapped_column(
