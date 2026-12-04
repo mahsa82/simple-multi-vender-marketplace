@@ -25,9 +25,9 @@ app = FastAPI(
     version="1.0.0",
     terms_of_service="https://example.com/terms/",
     contact={
-        "name": "Ali Bigdeli",
-        "url": "https://thealibigdeli.ir",
-        "email": "bigdeli.ali3@gmail.com",
+        "name": "Mahsa alizade",
+        "url": "https://example.ir",
+        "email": "mahsa.alizade8271@gmail.com",
     },
     license_info={
         "name": "MIT License",

@@ -112,32 +112,6 @@ def login_user(payload: UserLoginSchema, db: Session) -> dict:
         "token_type": "bearer",
     }
 
-def request_password_reset(payload: ForgotPasswordSchema, db: Session) -> None:
-    email = payload.email.strip().lower()
-    user = db.scalar(select(UserModel).where(UserModel.email == email))
-
-    if user is None or not user.is_active:
-        return
-
-    db.query(PasswordResetTokenModel).filter(
-        PasswordResetTokenModel.user_id == user.id,
-        PasswordResetTokenModel.used.is_(False),
-    ).update({"used": True})
-
-    raw_token = secrets.token_urlsafe(32)
-    db.add(
-        PasswordResetTokenModel(
-            user_id=user.id,
-            token_hash=hash_refresh_token(raw_token),
-            expires_at=datetime.now(timezone.utc)
-            + timedelta(minutes=settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES),
-        )
-    )
-    db.commit()
-
-    # TODO: ارسال ایمیل واقعی. فعلاً برای توسعه:
-    print(f"[DEV] password reset link: http://localhost:3000/reset-password?token={raw_token}")
-
 
 def reset_password(payload: ResetPasswordSchema, db: Session) -> None:
     token_hash = hash_refresh_token(payload.token)

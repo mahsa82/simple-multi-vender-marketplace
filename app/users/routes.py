@@ -56,10 +56,10 @@ def user_login(
 
     return {"access_token": tokens["access_token"], "token_type": "bearer"}
 
-@router.post("/forgot-password", response_model=MessageResponseSchema)
-def forgot_password(payload: ForgotPasswordSchema, db: Session = Depends(get_db)):
-    request_password_reset(payload=payload, db=db)
-    return {"message": "If this email is registered, a reset link has been sent."}
+# @router.post("/forgot-password", response_model=MessageResponseSchema)
+# def forgot_password(payload: ForgotPasswordSchema, db: Session = Depends(get_db)):
+#     request_password_reset(payload=payload, db=db)
+#     return {"message": "If this email is registered, a reset link has been sent."}
 
 
 @router.post("/reset-password", response_model=MessageResponseSchema)
