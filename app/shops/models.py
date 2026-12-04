@@ -52,8 +52,10 @@ class ShopModel(Base):
     )
     
     owner: Mapped["UserModel"] = relationship()
-    products: Mapped[list["ProductModel"]] = relationship(back_populates="shop")
-
+    products: Mapped[list["ProductModel"]] = relationship(
+        "ProductModel",
+        back_populates="shop",
+    )
 
 class VenderShopModel(Base):
     __tablename__ = "vendor_shops"

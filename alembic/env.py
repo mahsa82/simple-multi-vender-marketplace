@@ -4,7 +4,11 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 from app.core.database import DATABASE_URL, Base
-from app.users.models import RefreshTokenModel, UserModel  # noqa: F401
+from app.users.models import RefreshTokenModel, UserModel
+from app.categories.models import CategoryModel
+from app.products.models import ProductModel
+from app.shops.models import ShopModel
+from app.orders.models import OrderModel
 
 config = context.config
 

@@ -23,6 +23,11 @@ class ProductModel(Base):
         ForeignKey("categories.id", ondelete="SET NULL"),
         nullable=True,
         ) 
+    shop_id: Mapped[int | None] = mapped_column(
+        ForeignKey("shops.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     price: Mapped[Decimal] = mapped_column(Numeric(12,2))
@@ -40,6 +45,12 @@ class ProductModel(Base):
         onupdate=func.now(),
         nullable=False,
     )
-    category: Mapped[CategoryModel | None] = relationship(back_populates="products")
-    shop: Mapped["ShopModel"] = relationship(back_populates="products")
-    
+    category: Mapped["CategoryModel | None"] = relationship(
+        "CategoryModel",
+        back_populates="products",
+    )
+
+    shop: Mapped["ShopModel | None"] = relationship(
+        "ShopModel",
+        back_populates="products",
+    )   

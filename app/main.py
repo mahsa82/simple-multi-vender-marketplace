@@ -2,6 +2,10 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from app.users.routes import router as users_routes
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from app.categories.routes import router as categories_router
+from app.categories.models import CategoryModel
+from app.products.models import ProductModel
+from app.shops.models import ShopModel
 
 scheduler = AsyncIOScheduler()
 
@@ -38,3 +42,4 @@ app = FastAPI(
 
 
 app.include_router(users_routes)
+app.include_router(categories_router)

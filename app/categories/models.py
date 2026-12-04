@@ -25,4 +25,7 @@ class CategoryModel(Base):
         nullable=False,
     )
     
-    products: Mapped[list["ProductModel"]] = relationship(back_populates="category")
+    products: Mapped[list["ProductModel"]] = relationship(
+        "ProductModel",
+        back_populates="category",
+    )
