@@ -58,3 +58,15 @@ class ResetPasswordSchema(BaseModel):
 
 class MessageResponseSchema(BaseModel):
     message: str
+
+
+class UserRoleUpdateSchema(BaseModel):
+    role: RoleType
+
+    @field_validator("role")
+    @classmethod
+    def validate_role(cls, value):
+        if value not in (RoleType.admin, RoleType.vendor):
+            raise ValueError("only admin or vendor roles are allowed")
+        return value
+
