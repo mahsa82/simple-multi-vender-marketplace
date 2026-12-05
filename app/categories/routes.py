@@ -1,156 +1,70 @@
-
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
-from app.categories.models import CategoryModel
 from app.categories.schemas import (
     CategoryCreateSchema,
-    CategoryUpdateSchema,
     CategoryResponseSchema,
+    CategoryUpdateSchema,
 )
-from app.products.models import ProductModel
-
-router = APIRouter(
-    prefix="/categories",
-    tags=["Categories"]
+from app.categories.service import (
+    create_category,
+    delete_category,
+    get_category_by_id,
+    list_categories,
+    update_category,
 )
+from app.core.database import get_db
+from app.auth.dependencies import require_roles
+from app.users.models import RoleType
+
+router = APIRouter(prefix="/categories", tags=["Categories"])
 
 
-# CREATE CATEGORY
 @router.post(
     "/",
     response_model=CategoryResponseSchema,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_roles(RoleType.admin))],
 )
-def create_category(
-    category_data: CategoryCreateSchema,
+def create(
+    payload: CategoryCreateSchema,
     db: Session = Depends(get_db),
 ):
-    existing_category = db.scalar(
-        select(CategoryModel).where(
-            CategoryModel.name == category_data.name
-        )
-    )
-
-    if existing_category:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Category already exists",
-        )
-
-    category = CategoryModel(
-        name=category_data.name
-    )
-
-    db.add(category)
-    db.commit()
-    db.refresh(category)
-
-    return category
+    return create_category(payload=payload, db=db)
 
 
-# GET ALL CATEGORIES
 @router.get(
     "/",
     response_model=list[CategoryResponseSchema],
 )
-def get_categories(
-    db: Session = Depends(get_db),
-):
-    statement = select(CategoryModel).order_by(CategoryModel.id)
-
-    categories = db.scalars(statement).all()
-
-    return categories
+def get_all(db: Session = Depends(get_db)):
+    return list_categories(db=db, only_active=True)
 
 
-# GET CATEGORY BY ID
 @router.get(
     "/{category_id}",
     response_model=CategoryResponseSchema,
 )
-def get_category(
-    category_id: int,
-    db: Session = Depends(get_db),
-):
-    category = db.get(CategoryModel, category_id)
-
-    if category is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Category not found",
-        )
-
-    return category
+def get_one(category_id: int, db: Session = Depends(get_db)):
+    return get_category_by_id(category_id=category_id, db=db, only_active=True)
 
 
-# UPDATE CATEGORY
 @router.patch(
     "/{category_id}",
     response_model=CategoryResponseSchema,
+    dependencies=[Depends(require_roles(RoleType.admin))],
 )
-def update_category(
+def patch(
     category_id: int,
-    category_data: CategoryUpdateSchema,
+    payload: CategoryUpdateSchema,
     db: Session = Depends(get_db),
 ):
-    category = db.get(CategoryModel, category_id)
-
-    if category is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Category not found",
-        )
-
-    update_data = category_data.model_dump(exclude_unset=True)
-
-    if not update_data:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No fields provided for update",
-        )
-
-    if "name" in update_data and update_data["name"] is not None:
-        existing_category = db.scalar(
-            select(CategoryModel).where(
-                CategoryModel.name == update_data["name"],
-                CategoryModel.id != category_id,
-            )
-        )
-
-        if existing_category:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Category name already exists",
-            )
-
-    for key, value in update_data.items():
-        setattr(category, key, value)
-
-    db.commit()
-    db.refresh(category)
-
-    return category
+    return update_category(category_id=category_id, payload=payload, db=db)
 
 
-# DELETE CATEGORY
 @router.delete(
     "/{category_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def delete_category(
-    category_id: int,
-    db: Session = Depends(get_db),
-):
-    category = db.get(CategoryModel, category_id)
-
-    if category is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Category not found",
-        )
-
-    db.delete(category)
-    db.commit()
+def delete(category_id: int, db: Session = Depends(get_db)) -> None:
+    delete_category(category_id=category_id, db=db)
